@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter);
+}
+
+@theme {
+  --color-xbox-primary: #107C10;
+  --color-xbox-primary-light: #9BF00B;
+  --color-xbox-primary-dark: #054B16;
+  --color-xbox-dark: #000000;
+  --color-xbox-light: #FFFFFF;
+  --color-xbox-gray-100: #EBEBEB;
+  --color-xbox-gray-200: #E6E6E6;
+  --color-xbox-gray-500: #737373;
+  --color-xbox-gray-700: #505050;
+  --color-xbox-gray-950: #101010;
+  --color-xbox-secondary: #30206B;
+}
