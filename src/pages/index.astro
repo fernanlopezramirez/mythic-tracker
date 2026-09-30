@@ -1,16 +1,16 @@
 ---
-
-import Layout from '../layouts/Layout.astro';
-import Header from '../components/Header.astro';
-import Nav from '../components/Nav.astro';
-import HomeSection from '../components/sections/HomeSection.astro';
-import PlayingSection from '../components/sections/PlayingSection.astro';
-import MosaicSection from '../components/sections/MosaicSection.astro';
-
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import Nav from "../components/Nav.astro";
+import HomeSection from "../components/sections/HomeSection.astro";
+import PlayingSection from "../components/sections/PlayingSection.astro";
+import MosaicSection from "../components/sections/MosaicSection.astro";
+import { Image } from "astro:assets";
+import avatar from "../assets/avatar.png";
 ---
 
 <Layout>
-	<div class="h-dvh grid grid-rows-[auto_1fr_auto]">
+	<div class="relative h-dvh grid grid-rows-[auto_1fr_auto]">
 		<Header />
 		<main class="min-h-0 overflow-hidden">
 			<div id="track" class="flex h-full">
@@ -20,13 +20,23 @@ import MosaicSection from '../components/sections/MosaicSection.astro';
 			</div>
 		</main>
 		<Nav />
+		<Image
+			src={avatar}
+			alt=""
+			width={48}
+			height={48}
+			densities={[1, 2]}
+			class="absolute bottom-6 right-6"
+		/>
 	</div>
 </Layout>
 <script>
 	import { gsap } from "gsap";
 
 	const track = document.querySelector<HTMLElement>("#track");
-	const buttons = document.querySelectorAll<HTMLButtonElement>("nav button[data-index]");
+	const buttons = document.querySelectorAll<HTMLButtonElement>(
+		"nav button[data-index]",
+	);
 
 	if (!track) throw new Error("#track element not found");
 
