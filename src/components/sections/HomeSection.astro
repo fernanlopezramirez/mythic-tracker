@@ -1,3 +1,87 @@
-<section class="bg-red-400 h-full w-full shrink-0">
-    Home Section
+---
+import MilestoneCard from "../MilestoneCard.astro";
+import GameCard from "../GameCard.astro";
+import MythIcon from "../../assets/icons/mythic-icon.svg";
+import ChartIcon from "../../assets/icons/chart-icon.svg";
+import DiamondIcon from "../../assets/icons/diamond-icon.svg";
+import TrophyIcon from "../../assets/icons/trophy-icon.svg";
+import PadIcon from "../../assets/icons/pad-icon.svg";
+import GamerscoreIcon from "../../assets/icons/gamerscore-icon.svg";
+import { Image } from "astro:assets";
+import avatar from "../../assets/avatar.png";
+import crashCover from "../../assets/games/crash-cover.jpg";
+import resonanceCover from "../../assets/games/resonance-cover.jpg";
+import starfieldCover from "../../assets/games/starfield-cover.jpg";
+import denshattackCover from "../../assets/games/denshattack-cover.jpg";
+import groundedCover from "../../assets/games/grounded-cover.jpg";
+---
+
+<section class="h-full w-full shrink-0">
+    <!-- Profile Section -->
+    <div class="flex justify-center gap-4 my-8">
+        <Image src={avatar} alt="" width={82} height={82} densities={[1, 2]} />
+        <div class="flex flex-col justify-center">
+            <p class="text-xl font-bold">ferlopram87</p>
+            <div class="flex items-center gap-1">
+                <GamerscoreIcon class="size-4" aria-hidden="true" />
+                <p class="font-bold">164.633</p>
+            </div>
+        </div>
+    </div>
+    <!-- Milestone Cards Section -->
+    <div class="flex justify-center text-center gap-0.5 my-15">
+        <MilestoneCard Icon={MythIcon} value="50" label="Mythic Achievements" />
+        <MilestoneCard Icon={ChartIcon} value="40.3" label="Completion Rate" />
+        <MilestoneCard
+            Icon={DiamondIcon}
+            value="2117"
+            label="Rare Achievements"
+        />
+        <MilestoneCard
+            Icon={TrophyIcon}
+            value="7148"
+            label="Achievements Won"
+        />
+        <MilestoneCard Icon={PadIcon} value="411" label="Games Played" />
+    </div>
+    <!-- Cards Section -->
+    <div class="flex justify-center gap-6">
+        <GameCard
+            cover={crashCover}
+            cardTitle="Most difficult"
+            gameTitle="Crash Bandicoot N. Sane Trilogy"
+            highlight="0.8%"
+            detail="completion rate"
+        />
+        <GameCard
+            cover={starfieldCover}
+            cardTitle="Favorite game"
+            gameTitle="Starfield"
+            highlight="87"
+            detail="hours"
+        />
+        <GameCard
+            cover={denshattackCover}
+            cardTitle="Last completed"
+            gameTitle="Denshattack!"
+            highlight="32"
+            detail="hours"
+        />
+        <GameCard
+            cover={resonanceCover}
+            cardTitle="Playing now"
+            gameTitle="Resonance: A Plague Tale Legacy"
+            highlight="22/36"
+            detail="achievements won"
+            progress={60}
+        />
+        <GameCard
+            cover={groundedCover}
+            cardTitle="Almost completed"
+            gameTitle="Grounded"
+            highlight="18/20"
+            detail="achievements won"
+            progress={90}
+        />
+    </div>
 </section>

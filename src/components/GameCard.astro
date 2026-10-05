@@ -1,0 +1,45 @@
+---
+import { Image } from "astro:assets";
+import MythIcon from "../assets/icons/mythic-icon.svg";
+
+interface Props {
+    cover: ImageMetadata;
+    cardTitle: string;
+    gameTitle: string;
+    highlight: string;
+    detail: string;
+    progress?: number;
+}
+
+const { cover, cardTitle, gameTitle, highlight, detail, progress } =
+    Astro.props as Props;
+---
+
+<div
+    class="bg-xbox-dark/55 rounded-md w-60 p-2 flex flex-col items-center text-center"
+>
+    <div class="relative w-full">
+        <Image src={cover} alt="" class="w-full h-auto" />
+        {
+            progress === undefined ? (
+                <div class="absolute bottom-0 left-0 right-0 h-1 bg-xbox-primary-light" />
+                <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 size-7 rounded-full bg-xbox-primary grid place-items-center">
+                    <MythIcon class="size-4" aria-hidden="true" />
+                </div>
+            ) : (
+                <div class="absolute bottom-0 left-0 right-0 h-1 bg-xbox-dark/60">
+                    <div
+                        class="h-full bg-white"
+                        style={`width: ${progress}%`}
+                    />
+                </div>
+                <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 px-2 rounded-full bg-xbox-gray-950 text-sm font-bold">
+                    {progress}%
+                </div>
+            )
+        }
+    </div>
+    <p class="uppercase mt-5">{cardTitle}</p>
+    <p class="text-xs">{gameTitle}</p>
+    <p class="mt-3 text-sm"><strong>{highlight}</strong> {detail}</p>
+</div>

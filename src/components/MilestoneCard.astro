@@ -1,0 +1,17 @@
+---
+import type { SvgComponent } from "astro/types";
+
+interface Props {
+    Icon: SvgComponent;
+    value: string;
+    label: string;
+}
+
+const { Icon, value, label } = Astro.props as Props;
+---
+
+<div class="w-48 flex flex-col p-4 bg-xbox-dark/50 rounded-md">
+    <Icon class="h-8 w-auto" aria-hidden="true" />
+    <p class="text-4xl font-black my-2">{value}</p>
+    <p class="uppercase text-xs">{label}</p>
+</div>
