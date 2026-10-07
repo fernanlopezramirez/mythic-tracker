@@ -1,3 +1,267 @@
-<section class="bg-blue-300 w-full shrink-0">
-    Mosaic Section
+---
+import { Image } from "astro:assets";
+import { REFERENCE_MONTH, getMythicGames, getPeriods } from "../../data/xbox";
+import type { Period } from "../../types/xbox";
+
+// "2026-09" → "September" and "2026"
+const referenceDate = new Date(`${REFERENCE_MONTH}-01T00:00:00Z`);
+const monthLabel = referenceDate.toLocaleString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+});
+const yearLabel = REFERENCE_MONTH.slice(0, 4);
+
+const tabs: { id: Period; label: string }[] = [
+    { id: "month", label: monthLabel },
+    { id: "year", label: yearLabel },
+    { id: "all", label: "All Time" },
+];
+
+const initialTab = 0;
+const initialPeriod = tabs[initialTab].id;
+
+// Every mythic game is rendered once; the tabs only hide/show them
+const mosaic = getMythicGames().map((game) => ({
+    game,
+    periods: getPeriods(game),
+}));
+
+const initialCount = mosaic.filter(({ periods }) =>
+    periods.includes(initialPeriod),
+).length;
+---
+
+<section
+    class="h-full w-full flex flex-col items-center shrink-0"
+    data-section="mosaic"
+>
+    <!-- Tabs -->
+    <div role="tablist" class="flex my-5">
+        {
+            tabs.map((tab, index) => (
+                <button
+                    type="button"
+                    role="tab"
+                    data-tab={tab.id}
+                    aria-selected={index === initialTab ? "true" : "false"}
+                    tabindex={index === initialTab ? 0 : -1}
+                    class="font-light w-60 h-12 text-center text-lg uppercase cursor-pointer border-b-3 border-transparent aria-selected:border-xbox-primary-light"
+                >
+                    {tab.label}
+                </button>
+            ))
+        }
+    </div>
+    <!-- Mythic Achievements Mosaic Counter -->
+    <div>
+        <h2 class="text-xl uppercase mt-10 mb-5">
+            <span data-mosaic-count>{initialCount}</span> Mythic Achievements
+        </h2>
+    </div>
+    <!-- Mosaic section: the area fills the remaining space and the script
+         sizes the grid (--cols, --tile) so every cover fits inside it -->
+    <div class="w-full max-w-7xl flex-1 min-h-0 mt-3 mb-8" data-mosaic-area>
+        <div
+            class="mx-auto grid w-fit gap-2 grid-cols-[repeat(var(--cols,5),var(--tile,200px))]"
+            role="tabpanel"
+            data-mosaic-grid
+        >
+            {
+                mosaic.map(({ game, periods }) => (
+                    <div
+                        class="size-[var(--tile,200px)] hover:scale-105 transition-[scale] duration-300"
+                        data-mosaic-item
+                        data-periods={periods.join(" ")}
+                        style={
+                            periods.includes(initialPeriod)
+                                ? undefined
+                                : "display: none"
+                        }
+                    >
+                        <Image
+                            src={game.cover}
+                            alt={game.name}
+                            width={200}
+                            height={200}
+                            densities={[1, 2]}
+                            class="size-full object-cover"
+                        />
+                    </div>
+                ))
+            }
+        </div>
+    </div>
 </section>
+
+<script>
+    import { gsap } from "gsap";
+    import { Flip } from "gsap/Flip";
+    import { onFirstShow } from "../../scripts/sections";
+
+    // GSAP's inline transform/visibility styles, removed after each
+    // entrance so the CSS hover scale keeps working
+    const ENTRANCE_PROPS =
+        "opacity,visibility,transform,translate,rotate,scale";
+
+    gsap.registerPlugin(Flip);
+
+    const section = document.querySelector<HTMLElement>(
+        "[data-section='mosaic']",
+    );
+    if (!section) throw new Error("Mosaic section not found");
+
+    const q = gsap.utils.selector(section);
+    const tabs = q("[role='tab']") as HTMLButtonElement[];
+    const items = q("[data-mosaic-item]") as HTMLElement[];
+    const countEl = q("[data-mosaic-count]")[0] as HTMLElement;
+    const area = q("[data-mosaic-area]")[0] as HTMLElement;
+    const grid = q("[data-mosaic-grid]")[0] as HTMLElement;
+
+    // Cover size limits and the grid gap (gap-2 = 8px)
+    const MAX_TILE = 200;
+    const GAP = 8;
+
+    // Try every column count and keep the one that gives the biggest
+    // covers while still fitting the area. On a tie, fewer columns win.
+    function fitGrid(count: number, width: number, height: number) {
+        let best = { cols: 1, tile: 0 };
+
+        for (let cols = 1; cols <= Math.max(count, 1); cols++) {
+            const rows = Math.ceil(count / cols);
+            const tile = Math.min(
+                MAX_TILE,
+                (width - GAP * (cols - 1)) / cols,
+                (height - GAP * (rows - 1)) / rows,
+            );
+            if (tile > best.tile) best = { cols, tile };
+        }
+
+        return { cols: best.cols, tile: Math.floor(best.tile) };
+    }
+
+    function visibleCount() {
+        return items.filter((item) => item.style.display !== "none").length;
+    }
+
+    // Pass the result to CSS; the grid classes read --cols and --tile
+    function applyLayout() {
+        const { cols, tile } = fitGrid(
+            visibleCount(),
+            area.clientWidth,
+            area.clientHeight,
+        );
+        grid.style.setProperty("--cols", String(cols));
+        grid.style.setProperty("--tile", `${tile}px`);
+    }
+
+    // Recalculate whenever the available space changes (and once at start)
+    new ResizeObserver(applyLayout).observe(area);
+
+    const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    // Running Flip animation, so a fast second click can finish it first
+    let activeFlip: gsap.core.Timeline | null = null;
+    const counter = { value: Number(countEl.textContent) };
+
+    function selectTab(selected: HTMLButtonElement) {
+        const period = selected.dataset.tab ?? "all";
+
+        // 1. Tabs: mark the selected one (only it stays reachable with Tab)
+        tabs.forEach((tab) => {
+            const isSelected = tab === selected;
+            tab.setAttribute("aria-selected", String(isSelected));
+            tab.tabIndex = isSelected ? 0 : -1;
+        });
+
+        // 2. Covers: record where they are, then show/hide them instantly
+        activeFlip?.progress(1);
+        const state = Flip.getState(items);
+
+        let count = 0;
+        items.forEach((item) => {
+            const matches = item.dataset.periods?.split(" ").includes(period);
+            item.style.display = matches ? "" : "none";
+            if (matches) count++;
+        });
+
+        // New number of covers → new grid size (Flip animates the change)
+        applyLayout();
+
+        // 3. Animate from the recorded state to the new layout
+        if (!reduceMotion) {
+            activeFlip = Flip.from(state, {
+                duration: 0.6,
+                ease: "power2.inOut",
+                absolute: true,
+                onEnter: (elements) =>
+                    gsap.fromTo(
+                        elements,
+                        { autoAlpha: 0, scale: 0.8 },
+                        {
+                            autoAlpha: 1,
+                            scale: 1,
+                            duration: 0.4,
+                            delay: 0.2,
+                            clearProps: ENTRANCE_PROPS,
+                        },
+                    ),
+                onLeave: (elements) =>
+                    gsap.to(elements, {
+                        autoAlpha: 0,
+                        scale: 0.8,
+                        duration: 0.3,
+                    }),
+            });
+        }
+
+        // 4. Counter: count to the new number
+        gsap.to(counter, {
+            value: count,
+            duration: reduceMotion ? 0 : 0.6,
+            ease: "power2.out",
+            overwrite: true,
+            onUpdate: () => {
+                countEl.textContent = String(Math.round(counter.value));
+            },
+        });
+    }
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => selectTab(tab));
+
+        // Arrow keys move between tabs, as expected in a tablist
+        tab.addEventListener("keydown", (event) => {
+            const step =
+                event.key === "ArrowRight"
+                    ? 1
+                    : event.key === "ArrowLeft"
+                      ? -1
+                      : 0;
+            if (step === 0) return;
+
+            const next = tabs[(index + step + tabs.length) % tabs.length];
+            next.focus();
+            selectTab(next);
+        });
+    });
+
+    // Subtle intro: the visible covers fade in, spread over 0.4s in total
+    // however many there are. Hidden until the section is first shown
+    if (!reduceMotion) {
+        const visible = items.filter((item) => item.style.display !== "none");
+        gsap.set(visible, { autoAlpha: 0, scale: 0.9 });
+
+        onFirstShow(section, () =>
+            gsap.to(visible, {
+                autoAlpha: 1,
+                scale: 1,
+                duration: 0.35,
+                ease: "power2.out",
+                stagger: { amount: 0.4 },
+                clearProps: ENTRANCE_PROPS,
+            }),
+        );
+    }
+</script>

@@ -27,4 +27,8 @@ export interface Game {
     achievementsTotal: number;
     // Percentage of players who completed the game (0-100)
     completedByPercent: number;
+    // Date the mythic was earned ("YYYY-MM-DD"), or null if not completed
+    completedAt: string | null;
 }
+
+export type Period = "month" | "year" | "all";

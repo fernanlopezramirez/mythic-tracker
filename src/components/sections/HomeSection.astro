@@ -17,7 +17,7 @@ const resonance = getGame("resonance");
 const grounded = getGame("grounded");
 ---
 
-<section class="h-full w-full shrink-0">
+<section class="h-full w-full shrink-0" data-section="home">
     <!-- Profile Section -->
     <div class="flex justify-center gap-4 my-8">
         <Image
@@ -112,19 +112,31 @@ const grounded = getGame("grounded");
 
 <script>
     import { gsap } from "gsap";
+    import { onFirstShow } from "../../scripts/sections";
+
+    const section = document.querySelector<HTMLElement>(
+        "[data-section='home']",
+    );
+    if (!section) throw new Error("Home section not found");
+
+    // Only look for elements inside this section
+    const q = gsap.utils.selector(section);
 
     // Only animate when the user hasn't asked to reduce motion
     const mm = gsap.matchMedia();
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
+        // Paused: from() tweens still set their start state right away,
+        // so the content stays hidden until the section is shown
         const tl = gsap.timeline({
+            paused: true,
             defaults: { duration: 0.6, ease: "power3.out" },
         });
 
         // 1. Profile
-        tl.from("[data-animate='avatar']", { scale: 0.6, autoAlpha: 0 });
+        tl.from(q("[data-animate='avatar']"), { scale: 0.6, autoAlpha: 0 });
         tl.from(
-            "[data-animate='profile-text']",
+            q("[data-animate='profile-text']"),
             { x: -20, autoAlpha: 0 },
             "<0.15",
         );
@@ -132,46 +144,44 @@ const grounded = getGame("grounded");
         // 2. Milestones, one after another
         tl.addLabel("milestones", "-=0.2");
         tl.from(
-            "[data-animate='milestone']",
+            q("[data-animate='milestone']"),
             { y: 30, autoAlpha: 0, stagger: 0.08 },
             "milestones",
         );
 
         // 3. Count each milestone number up from 0
-        gsap.utils
-            .toArray<HTMLElement>("[data-animate='counter']")
-            .forEach((el) => {
-                const text = el.textContent ?? "";
-                const target = Number(text.replace(/,/g, ""));
-                const decimals = text.split(".")[1]?.length ?? 0;
-                const counter = { value: 0 };
+        q("[data-animate='counter']").forEach((el) => {
+            const text = el.textContent ?? "";
+            const target = Number(text.replace(/,/g, ""));
+            const decimals = text.split(".")[1]?.length ?? 0;
+            const counter = { value: 0 };
 
-                const render = () => {
-                    el.textContent = counter.value.toLocaleString("en-US", {
-                        minimumFractionDigits: decimals,
-                        maximumFractionDigits: decimals,
-                    });
-                };
+            const render = () => {
+                el.textContent = counter.value.toLocaleString("en-US", {
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals,
+                });
+            };
 
-                // Start from 0 so the final value never flashes before counting
-                render();
+            // Start from 0 so the final value never flashes before counting
+            render();
 
-                tl.to(
-                    counter,
-                    {
-                        value: target,
-                        duration: 1.2,
-                        ease: "power2.out",
-                        onUpdate: render,
-                    },
-                    "milestones+=0.1",
-                );
-            });
+            tl.to(
+                counter,
+                {
+                    value: target,
+                    duration: 1.2,
+                    ease: "power2.out",
+                    onUpdate: render,
+                },
+                "milestones+=0.1",
+            );
+        });
 
         // 4. Game cards, all together. clearProps removes GSAP's inline
         // styles at the end so the CSS hover scale can work
         tl.from(
-            "[data-animate='game-card']",
+            q("[data-animate='game-card']"),
             {
                 y: 40,
                 scale: 0.95,
@@ -185,7 +195,7 @@ const grounded = getGame("grounded");
         // 5. Progress bars fill up (mythic ones are just bars at 100%),
         // then badges pop in as the bars finish
         tl.from(
-            "[data-animate='progress-fill']",
+            q("[data-animate='progress-fill']"),
             {
                 scaleX: 0,
                 transformOrigin: "left center",
@@ -195,9 +205,12 @@ const grounded = getGame("grounded");
             "-=0.2",
         );
         tl.from(
-            "[data-animate='badge']",
+            q("[data-animate='badge']"),
             { scale: 0, duration: 0.4, ease: "back.out(2)" },
             "-=0.15",
         );
+
+        // Play the intro the first time the section appears on screen
+        onFirstShow(section, () => tl.play());
     });
 </script>

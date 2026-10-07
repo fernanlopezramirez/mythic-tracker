@@ -32,6 +32,7 @@ import avatar from "../assets/avatar.png";
 </Layout>
 <script>
 	import { gsap } from "gsap";
+	import { showSection } from "../scripts/sections";
 
 	const track = document.querySelector<HTMLElement>("#track");
 	const buttons = document.querySelectorAll<HTMLButtonElement>(
@@ -40,16 +41,33 @@ import avatar from "../assets/avatar.png";
 
 	if (!track) throw new Error("#track element not found");
 
+	// The sections inside the track, in the same order as the nav buttons.
+	// Only <section> children: each component's <script> also lands here
+	const sections = Array.from(
+		track.querySelectorAll<HTMLElement>(":scope > section"),
+	);
+
 	// Section the app starts on (0 = Mosaic, 1 = Home, 2 = Playing)
 	const INITIAL_INDEX = 1;
 
 	function goTo(index: number) {
+		let shown = false;
+
 		// Move the track: every -100% advances one section
-		gsap.to(track, {
+		const slide = gsap.to(track, {
 			xPercent: -100 * index,
 			duration: 0.8,
 			ease: "power3.inOut",
 			overwrite: true,
+			// Notify the section halfway through the slide, so its intro
+			// starts while the track slows down. If another click
+			// interrupts the slide before that, it never fires
+			onUpdate: () => {
+				if (!shown && slide.progress() >= 0.5) {
+					shown = true;
+					showSection(sections[index]);
+				}
+			},
 		});
 
 		// Mark only that section's button as active
@@ -70,4 +88,5 @@ import avatar from "../assets/avatar.png";
 
 	// Initial position, without animation
 	gsap.set(track, { xPercent: -100 * INITIAL_INDEX });
+	showSection(sections[INITIAL_INDEX]);
 </script>
