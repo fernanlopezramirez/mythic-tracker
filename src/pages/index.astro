@@ -3,7 +3,6 @@ import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
 import Nav from "../components/Nav.astro";
 import HomeSection from "../components/sections/HomeSection.astro";
-import PlayingSection from "../components/sections/PlayingSection.astro";
 import MosaicSection from "../components/sections/MosaicSection.astro";
 import { Image } from "astro:assets";
 import avatar from "../assets/avatar.png";
@@ -16,7 +15,6 @@ import avatar from "../assets/avatar.png";
 			<div id="track" class="flex h-full">
 				<MosaicSection />
 				<HomeSection />
-				<PlayingSection />
 			</div>
 		</main>
 		<Nav />
@@ -47,7 +45,7 @@ import avatar from "../assets/avatar.png";
 		track.querySelectorAll<HTMLElement>(":scope > section"),
 	);
 
-	// Section the app starts on (0 = Mosaic, 1 = Home, 2 = Playing)
+	// Section the app starts on (0 = Mosaic, 1 = Home)
 	const INITIAL_INDEX = 1;
 
 	function goTo(index: number) {
